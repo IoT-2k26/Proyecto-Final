@@ -20,7 +20,7 @@ from config.settings import (
 )
 
 # Cambia "COM3" por el puerto COM real de tu Arduino UNO R4 WiFi
-PUERTO_SERIAL = "COM3"
+PUERTO_SERIAL = "COM9"
 BAUDIOS = 115200
 BRIDGE_CLIENT_ID = "atm-01-serial-bridge"
 

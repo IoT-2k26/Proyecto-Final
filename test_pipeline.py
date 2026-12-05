@@ -4,7 +4,7 @@ Pruebas por capas del pipeline ATM IoT.
 Copiar a la raiz del proyecto (junto a config/ y consumers/) y ejecutar:
 
   python test_pipeline.py offline            # 1) logica pura, sin hardware ni red
-  python test_pipeline.py serial COM8        # 2) solo puerto serial (sin MQTT)
+  python test_pipeline.py serial COM9       # 2) solo puerto serial (sin MQTT)
   python test_pipeline.py publicar           # 3) simula lineas del Arduino -> AWS IoT
   python test_pipeline.py mongo              # 4) revisa lo que llego a MongoDB
 """

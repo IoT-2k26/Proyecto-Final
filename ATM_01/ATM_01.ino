@@ -4,6 +4,10 @@
 #include <Stepper.h>
 #include <math.h>
 
+// Los JSON salen por Serial1 (pines D1/TX y GND -> adaptador USB-TTL).
+// Serial (USB) queda libre para los pasos del cajero en el Monitor Serie.
+#define JSON_PORT Serial1
+
 // ======================================================
 // IDENTIFICACION Y CONFIGURACION
 // ======================================================
@@ -16,8 +20,8 @@ const int VALOR_BILLETE = 100;
 
 int billetesDisponibles = 20;
 
-// Los JSON empiezan ocultos. Tecla A para mostrarlos u ocultarlos.
-bool mostrarJson = false;
+// Los JSON salen por Serial1 desde el inicio. Tecla A los activa/desactiva.
+bool mostrarJson = true;
 
 // ======================================================
 // PINES - ARDUINO UNO R4 WIFI
@@ -107,20 +111,20 @@ float aceleracionActual = 1.0;
 // ======================================================
 
 void inicioEvento(const char* evento) {
-  Serial.print("{\"atm_id\":\"");
-  Serial.print(ATM_ID);
-  Serial.print("\",\"ts_ms\":");
-  Serial.print(millis());
-  Serial.print(",\"evento\":\"");
-  Serial.print(evento);
-  Serial.print("\"");
+  JSON_PORT.print("{\"atm_id\":\"");
+  JSON_PORT.print(ATM_ID);
+  JSON_PORT.print("\",\"ts_ms\":");
+  JSON_PORT.print(millis());
+  JSON_PORT.print(",\"evento\":\"");
+  JSON_PORT.print(evento);
+  JSON_PORT.print("\"");
 }
 
 void enviarEventoSistema(const char* evento) {
   if (!mostrarJson) return;
 
   inicioEvento(evento);
-  Serial.println("}");
+  JSON_PORT.println("}");
 }
 
 void enviarEventoSensor() {
@@ -128,19 +132,19 @@ void enviarEventoSensor() {
 
   inicioEvento("sensores");
 
-  Serial.print(",\"temperatura_c\":");
-  Serial.print(temperaturaActual, 2);
+  JSON_PORT.print(",\"temperatura_c\":");
+  JSON_PORT.print(temperaturaActual, 2);
 
-  Serial.print(",\"aceleracion_g\":");
-  Serial.print(aceleracionActual, 2);
+  JSON_PORT.print(",\"aceleracion_g\":");
+  JSON_PORT.print(aceleracionActual, 2);
 
-  Serial.print(",\"alerta_temperatura\":");
-  Serial.print(alertaTemperatura ? "true" : "false");
+  JSON_PORT.print(",\"alerta_temperatura\":");
+  JSON_PORT.print(alertaTemperatura ? "true" : "false");
 
-  Serial.print(",\"alerta_movimiento\":");
-  Serial.print(alertaMovimiento ? "true" : "false");
+  JSON_PORT.print(",\"alerta_movimiento\":");
+  JSON_PORT.print(alertaMovimiento ? "true" : "false");
 
-  Serial.println("}");
+  JSON_PORT.println("}");
 }
 
 void enviarAlerta(const char* tipo, bool activa) {
@@ -148,13 +152,13 @@ void enviarAlerta(const char* tipo, bool activa) {
 
   inicioEvento("alerta");
 
-  Serial.print(",\"tipo\":\"");
-  Serial.print(tipo);
+  JSON_PORT.print(",\"tipo\":\"");
+  JSON_PORT.print(tipo);
 
-  Serial.print("\",\"estado\":\"");
-  Serial.print(activa ? "activa" : "normal");
+  JSON_PORT.print("\",\"estado\":\"");
+  JSON_PORT.print(activa ? "activa" : "normal");
 
-  Serial.println("\"}");
+  JSON_PORT.println("\"}");
 }
 
 void enviarTransaccion(
@@ -166,19 +170,19 @@ void enviarTransaccion(
 
   inicioEvento("transaccion");
 
-  Serial.print(",\"resultado\":\"");
-  Serial.print(resultado);
+  JSON_PORT.print(",\"resultado\":\"");
+  JSON_PORT.print(resultado);
 
-  Serial.print("\",\"monto\":");
-  Serial.print(monto);
+  JSON_PORT.print("\",\"monto\":");
+  JSON_PORT.print(monto);
 
-  Serial.print(",\"billetes\":");
-  Serial.print(billetes);
+  JSON_PORT.print(",\"billetes\":");
+  JSON_PORT.print(billetes);
 
-  Serial.print(",\"billetes_restantes\":");
-  Serial.print(billetesDisponibles);
+  JSON_PORT.print(",\"billetes_restantes\":");
+  JSON_PORT.print(billetesDisponibles);
 
-  Serial.println("}");
+  JSON_PORT.println("}");
 }
 
 void enviarEfectivo() {
@@ -186,13 +190,13 @@ void enviarEfectivo() {
 
   inicioEvento("efectivo");
 
-  Serial.print(",\"billetes_disponibles\":");
-  Serial.print(billetesDisponibles);
+  JSON_PORT.print(",\"billetes_disponibles\":");
+  JSON_PORT.print(billetesDisponibles);
 
-  Serial.print(",\"valor_billete\":");
-  Serial.print(VALOR_BILLETE);
+  JSON_PORT.print(",\"valor_billete\":");
+  JSON_PORT.print(VALOR_BILLETE);
 
-  Serial.println("}");
+  JSON_PORT.println("}");
 }
 
 // ======================================================
@@ -589,7 +593,8 @@ void dispensar(int cantidad) {
 // ======================================================
 
 void setup() {
-  Serial.begin(115200);
+  Serial.begin(115200);   // Cajero (Monitor Serie)
+  Serial1.begin(115200);  // JSON (adaptador USB-TTL)
   Wire.begin();
 
   // ADC a 10 bits, igual que en la prueba del sensor
@@ -634,10 +639,6 @@ void setup() {
 
   enviarEventoSistema("cajero_iniciado");
   enviarEfectivo();
-
-  if (!mpuDisponible) {
-    Serial.println("Aviso: no se detecto el MPU6050.");
-  }
 
   Serial.println("=== CAJERO ATM-01 ===");
   Serial.println("(Tecla A: mostrar/ocultar JSON)");
